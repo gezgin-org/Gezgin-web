@@ -461,6 +461,7 @@ export default function AdminProductsPage() {
 
           <ImageUploader
             label="Primary Bottle Image *"
+            hint="Recommended: 1000 × 1000 px (1:1)"
             value={form.image_url}
             onChange={(url) => setForm((f) => ({ ...f, image_url: url }))}
             folder="gezgin/products"

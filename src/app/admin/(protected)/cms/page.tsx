@@ -173,7 +173,8 @@ export default function AdminCmsPage() {
 
             <div className="grid grid-cols-1 gap-6 pt-2 lg:grid-cols-2">
               <ImageUploader
-                label="Desktop Full Background Image (16:9 Wide)"
+                label="Desktop Full Background Image"
+                hint="Recommended: 1920 × 820 px (21:9)"
                 value={draft.hero.desktopBgImage || draft.hero.heroImage || ""}
                 onChange={(url) =>
                   setDraft((d) => ({
@@ -184,7 +185,8 @@ export default function AdminCmsPage() {
                 folder="gezgin/cms/hero-desktop"
               />
               <ImageUploader
-                label="Mobile Full Background Image (Portrait 9:16)"
+                label="Mobile Full Background Image"
+                hint="Recommended: 1080 × 1920 px (9:16)"
                 value={draft.hero.mobileBgImage || ""}
                 onChange={(url) =>
                   setDraft((d) => ({
@@ -377,6 +379,7 @@ export default function AdminCmsPage() {
 
             <ImageUploader
               label="Atelier Feature Image"
+              hint="Recommended: 1600 × 1100 px"
               value={draft.story.atelierImage}
               onChange={(url) =>
                 setDraft((d) => ({

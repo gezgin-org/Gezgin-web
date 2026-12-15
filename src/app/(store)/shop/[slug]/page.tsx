@@ -4,6 +4,7 @@ import { ProductCard } from "@/components/store/ProductCard";
 import { ProductDetailClient } from "@/components/store/ProductDetailClient";
 import {
   fetchProductBySlug,
+  fetchSiteContent,
   fetchStorefrontProducts,
 } from "@/lib/data";
 
@@ -29,7 +30,8 @@ export default async function ShopProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [productRes, allRes] = await Promise.all([
+  const [siteContent, productRes, allRes] = await Promise.all([
+    fetchSiteContent(),
     fetchProductBySlug(slug),
     fetchStorefrontProducts(),
   ]);
@@ -43,8 +45,11 @@ export default async function ShopProductDetailPage({
     .slice(0, 4);
 
   return (
-    <div className="bg-ivory-100 pt-20">
-      <ProductDetailClient product={productRes.product} />
+    <div className="bg-ivory-100 pt-24 pb-20 lg:pb-0">
+      <ProductDetailClient
+        product={productRes.product}
+        whatsappNumber={siteContent.contact.whatsappNumber}
+      />
 
       {related.length > 0 && (
         <section className="border-t border-ivory-300 bg-ivory-50 py-14 sm:py-16">

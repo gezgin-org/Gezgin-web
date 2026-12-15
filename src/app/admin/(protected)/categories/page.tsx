@@ -280,6 +280,7 @@ export default function AdminCategoriesPage() {
 
           <ImageUploader
             label="Category Cover (Optional)"
+            hint="Recommended: 800 × 1000 px (4:5)"
             value={form.image_url}
             onChange={(url) => setForm((f) => ({ ...f, image_url: url }))}
             folder="gezgin/categories"

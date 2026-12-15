@@ -9,6 +9,7 @@ interface ImageUploaderProps {
   value: string;
   onChange: (url: string) => void;
   label?: string;
+  hint?: string;
   folder?: string;
   maxDimension?: number;
   className?: string;
@@ -89,6 +90,7 @@ export function ImageUploader({
   value,
   onChange,
   label = "Image",
+  hint,
   folder = "gezgin",
   maxDimension = 1920,
   className,
@@ -154,9 +156,16 @@ export function ImageUploader({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <label className="block text-xs font-medium tracking-[0.14em] text-gold-300 uppercase">
-        {label}
-      </label>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <label className="block text-xs font-medium tracking-[0.14em] text-gold-300 uppercase">
+          {label}
+        </label>
+        {hint && (
+          <span className="rounded-sm border border-gold-400/25 bg-gold-400/10 px-2 py-0.5 text-[11px] font-medium text-gold-300/90">
+            {hint}
+          </span>
+        )}
+      </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-sm border border-gold-400/25 bg-navy-950">
