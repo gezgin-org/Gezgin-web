@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Heart, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "@/context/CartContext";
@@ -44,9 +44,10 @@ export function ProductCard({
   whatsappNumber,
   className,
 }: ProductCardProps) {
-  const { addToCart } = useCart();
+  const { addToCartAnimated } = useCart();
   const { data: siteContent } = useSiteContent(DEFAULT_SITE_CONTENT);
   const [wishlisted, setWishlisted] = useState(false);
+  const imageRef = useRef<HTMLAnchorElement>(null);
 
   const activeWhatsAppNumber =
     whatsappNumber ||
@@ -95,6 +96,7 @@ export function ProductCard({
     >
       {/* Product Image — consistent square frame, complete bottle visible */}
       <Link
+        ref={imageRef}
         href={`/shop/${product.slug}`}
         className="relative block aspect-square w-full overflow-hidden rounded-t-xl bg-gradient-to-b from-[#0E1A28] via-[#101D2A] to-[#0A131E] p-2.5 sm:p-3.5"
       >
@@ -201,7 +203,9 @@ export function ProductCard({
           <button
             type="button"
             disabled={isOutOfStock}
-            onClick={() => addToCart(product, 1)}
+            onClick={(e) =>
+              addToCartAnimated(product, 1, imageRef.current, e.currentTarget)
+            }
             className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-[#101D2A]/25 bg-white/75 px-3 text-[11px] font-semibold tracking-[0.12em] text-[#17202A] uppercase transition hover:border-[#101D2A] hover:bg-[#101D2A] hover:text-[#F7F3EA] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:gap-2 sm:text-xs cursor-pointer"
           >
             <ShoppingCart className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" strokeWidth={1.9} />

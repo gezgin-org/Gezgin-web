@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CartDrawer } from "@/components/store/CartDrawer";
+import { CartFlyOverlay } from "@/components/store/CartFlyOverlay";
 import { Footer } from "@/components/store/Footer";
 import { Navbar } from "@/components/store/Navbar";
 import { QuickOrderModal } from "@/components/store/QuickOrderModal";
@@ -17,6 +18,7 @@ export async function StorefrontShell({ children }: { children: ReactNode }) {
       <CartDrawer contact={siteContent.contact} />
       <QuickOrderModal contact={siteContent.contact} />
       <SearchModal currency={siteContent.contact.currencySymbol} />
+      <CartFlyOverlay />
     </div>
   );
 }

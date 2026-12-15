@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -13,6 +14,12 @@ import { toast } from "sonner";
 import type { CartItem, Product } from "@/types";
 
 const CART_STORAGE_KEY = "gezgin_cart_v1";
+
+export interface FlyRequest {
+  key: number;
+  imageUrl: string;
+  rect: { left: number; top: number; width: number; height: number };
+}
 
 interface CartContextValue {
   items: CartItem[];
@@ -28,6 +35,15 @@ interface CartContextValue {
   openQuickOrder: (product: Product, quantity?: number) => void;
   closeQuickOrder: () => void;
   addToCart: (product: Product, quantity?: number, showToast?: boolean) => void;
+  /** Adds to cart, plays the pick-and-drop trolley animation, then opens the cart drawer */
+  addToCartAnimated: (
+    product: Product,
+    quantity?: number,
+    sourceEl?: HTMLElement | null,
+    fallbackEl?: HTMLElement | null
+  ) => void;
+  flyRequest: FlyRequest | null;
+  finishFly: () => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
@@ -41,6 +57,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [quickOrderItem, setQuickOrderItem] = useState<CartItem | null>(null);
+  const [flyRequest, setFlyRequest] = useState<FlyRequest | null>(null);
+  const flyActiveRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -104,6 +122,60 @@ export function CartProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const addToCartAnimated = useCallback(
+    (
+      product: Product,
+      quantity = 1,
+      sourceEl?: HTMLElement | null,
+      fallbackEl?: HTMLElement | null
+    ) => {
+      // Cart state updates instantly, so rapid taps never lose items
+      addToCart(product, quantity, false);
+
+      if (typeof window === "undefined") return;
+
+      // An animation is already running: just confirm with a toast
+      if (flyActiveRef.current) {
+        toast.success(`${product.name} added to your bag`);
+        return;
+      }
+
+      const reduceMotion = window.matchMedia?.(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+      if (reduceMotion) {
+        setIsCartOpen(true);
+        return;
+      }
+
+      const vh = window.innerHeight;
+      const source = [sourceEl, fallbackEl].find((el) => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.bottom > 64 && r.top < vh - 40;
+      });
+
+      if (!source) {
+        setIsCartOpen(true);
+        return;
+      }
+
+      const r = source.getBoundingClientRect();
+      flyActiveRef.current = true;
+      setFlyRequest({
+        key: Date.now(),
+        imageUrl: product.image_url || "/images/razmir.jpg",
+        rect: { left: r.left, top: r.top, width: r.width, height: r.height },
+      });
+    },
+    [addToCart]
+  );
+
+  const finishFly = useCallback(() => {
+    flyActiveRef.current = false;
+    setFlyRequest(null);
+  }, []);
+
   const removeFromCart = useCallback((productId: string) => {
     setItems((prev) => {
       const target = prev.find((i) => i.productId === productId);
@@ -166,6 +238,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       openQuickOrder,
       closeQuickOrder: () => setQuickOrderItem(null),
       addToCart,
+      addToCartAnimated,
+      flyRequest,
+      finishFly,
       removeFromCart,
       updateQuantity,
       clearCart,
@@ -179,6 +254,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       quickOrderItem,
       openQuickOrder,
       addToCart,
+      addToCartAnimated,
+      flyRequest,
+      finishFly,
       removeFromCart,
       updateQuantity,
       clearCart,

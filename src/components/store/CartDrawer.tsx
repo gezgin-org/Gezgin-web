@@ -120,7 +120,7 @@ export function CartDrawer({ contact }: { contact: ContactSettings }) {
 
       <aside
         aria-label="Shopping bag"
-        className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-gold-400/20 bg-navy-950 text-ivory-50 shadow-2xl"
+        className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-gold-400/20 bg-navy-950 text-ivory-50 shadow-2xl animate-slide-in-right"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gold-400/15 px-6 py-5">

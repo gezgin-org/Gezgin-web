@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -49,8 +49,9 @@ export function ProductDetailClient({
   product,
   whatsappNumber,
 }: ProductDetailClientProps) {
-  const { addToCart } = useCart();
+  const { addToCartAnimated } = useCart();
   const { data: siteContent } = useSiteContent(DEFAULT_SITE_CONTENT);
+  const mainImageRef = useRef<HTMLDivElement>(null);
 
   const gallery =
     product.gallery_urls && product.gallery_urls.length > 0
@@ -117,7 +118,10 @@ export function ProductDetailClient({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-12">
           {/* Left: Gallery */}
           <div className="space-y-3 lg:col-span-6">
-            <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-[#E5DDD0] bg-gradient-to-b from-[#0E1A28] via-[#101D2A] to-[#0A131E] p-4 shadow-md sm:aspect-[4/4.3]">
+            <div
+              ref={mainImageRef}
+              className="relative aspect-square w-full overflow-hidden rounded-xl border border-[#E5DDD0] bg-gradient-to-b from-[#0E1A28] via-[#101D2A] to-[#0A131E] p-4 shadow-md sm:aspect-[4/4.3]"
+            >
               <div className="relative h-full w-full">
                 <Image
                   src={selectedImage}
@@ -259,7 +263,14 @@ export function ProductDetailClient({
                 <button
                   type="button"
                   disabled={isOutOfStock}
-                  onClick={() => addToCart(product, quantity)}
+                  onClick={(e) =>
+                    addToCartAnimated(
+                      product,
+                      quantity,
+                      mainImageRef.current,
+                      e.currentTarget
+                    )
+                  }
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-[#101D2A] bg-[#101D2A] px-5 text-xs font-semibold tracking-[0.16em] text-[#F7F3EA] uppercase transition hover:bg-[#1B2F44] active:scale-[0.99] disabled:opacity-45 cursor-pointer"
                 >
                   <ShoppingCart className="h-4 w-4 shrink-0 text-[#D9B66C]" />
@@ -395,7 +406,14 @@ export function ProductDetailClient({
           <button
             type="button"
             disabled={isOutOfStock}
-            onClick={() => addToCart(product, quantity)}
+            onClick={(e) =>
+              addToCartAnimated(
+                product,
+                quantity,
+                mainImageRef.current,
+                e.currentTarget
+              )
+            }
             className="flex h-12 items-center justify-center gap-1.5 rounded-lg border border-[#101D2A] bg-white px-3 text-xs font-semibold tracking-[0.12em] text-[#17202A] uppercase active:scale-[0.99] disabled:opacity-45 cursor-pointer"
           >
             <ShoppingCart className="h-4 w-4 shrink-0" />
