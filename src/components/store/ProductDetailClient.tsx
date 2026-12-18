@@ -54,7 +54,8 @@ export function ProductDetailClient({
   whatsappNumber,
 }: ProductDetailClientProps) {
   const { addToCartAnimated } = useCart();
-  const { data: siteContent } = useSiteContent(DEFAULT_SITE_CONTENT);
+  const { data: liveSiteContent } = useSiteContent();
+  const siteContent = liveSiteContent ?? DEFAULT_SITE_CONTENT;
   const mainImageRef = useRef<HTMLDivElement>(null);
 
   const gallery =

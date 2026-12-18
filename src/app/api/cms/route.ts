@@ -13,13 +13,19 @@ const cmsUpdateSchema = z.object({
   value: z.record(z.string(), z.unknown()),
 });
 
-export async function GET() {
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const isAdmin = searchParams.get("admin") === "true";
   const content = await fetchSiteContent();
   return NextResponse.json(
     { content },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": isAdmin
+          ? "no-store, no-cache, must-revalidate, max-age=0"
+          : "public, s-maxage=15, stale-while-revalidate=60",
       },
     }
   );

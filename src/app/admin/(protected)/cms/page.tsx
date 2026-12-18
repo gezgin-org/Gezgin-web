@@ -14,7 +14,7 @@ type CmsTab = "hero" | "collection" | "story" | "charity" | "contact";
 
 export default function AdminCmsPage() {
   const queryClient = useQueryClient();
-  const { data: content } = useSiteContent(DEFAULT_SITE_CONTENT);
+  const { data: content, isLoading } = useSiteContent({ admin: true });
 
   const [tab, setTab] = useState<CmsTab>("hero");
   const [draft, setDraft] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
@@ -32,10 +32,15 @@ export default function AdminCmsPage() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to save CMS section");
-      return json;
+      return json as { content: SiteContent };
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success("Storefront content updated live!");
+      if (data?.content) {
+        setDraft(data.content);
+        queryClient.setQueryData([...queryKeys.siteContent, "admin"], data.content);
+        queryClient.setQueryData(queryKeys.siteContent, data.content);
+      }
       queryClient.invalidateQueries({ queryKey: queryKeys.siteContent });
     },
     onError: (err: Error) => toast.error(err.message),
@@ -84,6 +89,12 @@ export default function AdminCmsPage() {
 
       {/* Editor Card */}
       <div className="rounded-sm border border-gold-400/20 bg-navy-950/85 p-6">
+        {isLoading && (
+          <div className="mb-4 flex items-center gap-2 rounded-sm border border-gold-400/20 bg-navy-900/70 px-3.5 py-2 text-xs text-gold-300">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Loading latest saved content from database...
+          </div>
+        )}
         {tab === "hero" && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

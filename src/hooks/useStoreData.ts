@@ -64,15 +64,18 @@ export function useCategories(
   });
 }
 
-export function useSiteContent(initialData?: SiteContent) {
+export function useSiteContent(options?: { admin?: boolean }) {
+  const isAdmin = Boolean(options?.admin);
   return useQuery({
-    queryKey: queryKeys.siteContent,
+    queryKey: isAdmin ? [...queryKeys.siteContent, "admin"] : queryKeys.siteContent,
     queryFn: async () => {
-      const data = await fetchJson<{ content: SiteContent }>("/api/cms");
+      const data = await fetchJson<{ content: SiteContent }>(
+        isAdmin ? "/api/cms?admin=true" : "/api/cms"
+      );
       return data.content;
     },
-    initialData,
-    staleTime: 120_000,
+    staleTime: isAdmin ? 0 : 60_000,
+    refetchOnMount: isAdmin ? "always" : true,
   });
 }
 

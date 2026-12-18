@@ -45,7 +45,8 @@ export function ProductCard({
   className,
 }: ProductCardProps) {
   const { addToCartAnimated } = useCart();
-  const { data: siteContent } = useSiteContent(DEFAULT_SITE_CONTENT);
+  const { data: liveSiteContent } = useSiteContent();
+  const siteContent = liveSiteContent ?? DEFAULT_SITE_CONTENT;
   const [wishlisted, setWishlisted] = useState(false);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const imageRef = useRef<HTMLAnchorElement>(null);
