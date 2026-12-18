@@ -13,7 +13,7 @@ export default function NotFound() {
         Page Not Found
       </h1>
       <p className="mt-3 max-w-md font-serif text-lg italic text-ivory-200/75">
-        The fragrance or page you are seeking could not be located in our atelier.
+        The fragrance or page you are looking for could not be found.
       </p>
       <Link
         href="/"

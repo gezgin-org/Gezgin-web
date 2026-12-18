@@ -72,10 +72,10 @@ function AdminLoginForm() {
           <GezginLogo size="md" variant="light" />
           <div className="my-5 h-px w-24 gold-hairline" />
           <h1 className="font-display text-lg tracking-[0.22em] text-gold-300 uppercase">
-            Admin Atelier Portal
+            GEZGIN Admin Portal
           </h1>
           <p className="mt-1.5 font-serif text-base italic text-ivory-200/70">
-            Restricted access for authorized GEZGIN curators.
+            Restricted access for authorized GEZGIN administrators.
           </p>
         </div>
 

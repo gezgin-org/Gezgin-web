@@ -51,7 +51,7 @@ export default function AdminMessagesPage() {
     <div className="space-y-6">
       <div>
         <p className="text-xs font-semibold tracking-[0.26em] text-gold-400 uppercase">
-          Concierge Inbox
+          Customer Inbox
         </p>
         <h1 className="mt-1 font-display text-2xl tracking-[0.14em] text-ivory-50 uppercase">
           Customer Inquiries

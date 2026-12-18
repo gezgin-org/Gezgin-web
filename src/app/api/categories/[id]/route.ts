@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { deleteCloudinaryImages } from "@/lib/cloudinary";
 import {
   createServerSupabaseClient,
   getVerifiedAdmin,
@@ -90,10 +91,21 @@ export async function DELETE(
   try {
     const { id } = await context.params;
     const supabase = await createServerSupabaseClient();
+
+    const { data: existing } = await supabase
+      .from("categories")
+      .select("image_url")
+      .eq("id", id)
+      .maybeSingle();
+
     const { error } = await supabase.from("categories").delete().eq("id", id);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    if (existing?.image_url) {
+      await deleteCloudinaryImages([existing.image_url]);
     }
 
     revalidatePath("/");

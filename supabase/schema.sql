@@ -63,6 +63,7 @@ create table if not exists public.products (
   price numeric(10, 2) not null check (price >= 0),
   compare_at_price numeric(10, 2) check (compare_at_price is null or compare_at_price >= 0),
   volume text not null default '50 ML',
+  variants jsonb not null default '[]'::jsonb,
   concentration text not null default 'Extrait de Parfum',
   image_url text not null default '/images/razmir.jpg',
   gallery_urls text[] not null default '{}',

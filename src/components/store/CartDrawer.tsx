@@ -2,10 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
   ArrowRight,
-  Loader2,
   Minus,
   Plus,
   ShoppingBag,
@@ -14,10 +13,20 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "@/context/CartContext";
-import { buildWhatsAppOrderUrl, formatPrice } from "@/lib/utils";
-import type { ContactSettings } from "@/types";
+import {
+  buildWhatsAppOrderUrl,
+  calculateCharityAmount,
+  formatPrice,
+} from "@/lib/utils";
+import type { CharityContent, ContactSettings } from "@/types";
 
-export function CartDrawer({ contact }: { contact: ContactSettings }) {
+export function CartDrawer({
+  contact,
+  charity,
+}: {
+  contact: ContactSettings;
+  charity?: CharityContent;
+}) {
   const {
     items,
     subtotal,
@@ -27,13 +36,6 @@ export function CartDrawer({ contact }: { contact: ContactSettings }) {
     removeFromCart,
     clearCart,
   } = useCart();
-
-  const [showCheckoutForm, setShowCheckoutForm] = useState(false);
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [customerAddress, setCustomerAddress] = useState("");
-  const [customerNotes, setCustomerNotes] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!isCartOpen) return;
@@ -49,65 +51,19 @@ export function CartDrawer({ contact }: { contact: ContactSettings }) {
 
   if (!isCartOpen) return null;
 
-  async function handleOrderNow(e?: React.FormEvent) {
-    if (e) e.preventDefault();
+  function handleOrderNow() {
     if (items.length === 0) return;
-
-    if (!showCheckoutForm) {
-      setShowCheckoutForm(true);
-      return;
-    }
-
-    if (!customerName.trim() || !customerPhone.trim()) {
-      toast.error("Please enter your name and phone number to continue.");
-      return;
-    }
-
-    setSubmitting(true);
-    let orderNumber: string | undefined;
-
-    try {
-      const res = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customer_name: customerName.trim(),
-          customer_phone: customerPhone.trim(),
-          customer_address: customerAddress.trim() || null,
-          customer_notes: customerNotes.trim() || null,
-          items,
-          subtotal,
-          currency: contact.currencySymbol,
-        }),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        orderNumber = json.order?.order_number;
-      }
-    } catch {
-      // Proceed cleanly even if offline / DB not yet connected
-    }
 
     const url = buildWhatsAppOrderUrl({
       whatsappNumber: contact.whatsappNumber,
       items,
       currency: contact.currencySymbol,
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      customerAddress: customerAddress.trim(),
-      customerNotes: customerNotes.trim(),
-      orderNumber,
+      charityPercentage: charity?.enabled ? charity.percentage : 0,
     });
 
-    setSubmitting(false);
-    toast.success("Opening your order confirmation...");
+    toast.success("Opening WhatsApp with your selected fragrances...");
     window.open(url, "_blank", "noopener,noreferrer");
     clearCart();
-    setShowCheckoutForm(false);
-    setCustomerName("");
-    setCustomerPhone("");
-    setCustomerAddress("");
-    setCustomerNotes("");
     closeCart();
   }
 
@@ -151,7 +107,7 @@ export function CartDrawer({ contact }: { contact: ContactSettings }) {
                 Your bag is empty
               </p>
               <p className="mt-2 font-serif text-base italic text-ivory-200/65">
-                Discover our signature Extraits de Parfum.
+                Discover our signature luxury fragrances.
               </p>
               <Link
                 href="/shop"
@@ -244,56 +200,13 @@ export function CartDrawer({ contact }: { contact: ContactSettings }) {
                   </div>
                 </div>
               ))}
-
-              {/* Delivery Form */}
-              {showCheckoutForm && (
-                <form
-                  id="cart-order-form"
-                  onSubmit={handleOrderNow}
-                  className="space-y-3 rounded-sm border border-gold-400/20 bg-navy-900/90 p-4 animate-fade-in-up"
-                >
-                  <p className="font-display text-xs tracking-[0.18em] text-gold-300 uppercase">
-                    Delivery Details
-                  </p>
-                  <input
-                    type="text"
-                    required
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="Full Name *"
-                    className="w-full rounded-sm border border-gold-400/20 bg-navy-950 px-3 py-2 text-xs text-ivory-50 placeholder:text-ivory-200/40 focus:border-gold-400 focus:outline-none"
-                  />
-                  <input
-                    type="tel"
-                    required
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="Phone Number *"
-                    className="w-full rounded-sm border border-gold-400/20 bg-navy-950 px-3 py-2 text-xs text-ivory-50 placeholder:text-ivory-200/40 focus:border-gold-400 focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={customerAddress}
-                    onChange={(e) => setCustomerAddress(e.target.value)}
-                    placeholder="Delivery Address (City, Street)"
-                    className="w-full rounded-sm border border-gold-400/20 bg-navy-950 px-3 py-2 text-xs text-ivory-50 placeholder:text-ivory-200/40 focus:border-gold-400 focus:outline-none"
-                  />
-                  <textarea
-                    rows={2}
-                    value={customerNotes}
-                    onChange={(e) => setCustomerNotes(e.target.value)}
-                    placeholder="Gift wrap or delivery notes (optional)"
-                    className="w-full rounded-sm border border-gold-400/20 bg-navy-950 px-3 py-2 text-xs text-ivory-50 placeholder:text-ivory-200/40 focus:border-gold-400 focus:outline-none"
-                  />
-                </form>
-              )}
             </div>
           )}
         </div>
 
         {/* Footer */}
         {items.length > 0 && (
-          <div className="border-t border-gold-400/15 bg-navy-900/70 px-6 py-5 space-y-4">
+          <div className="space-y-4 border-t border-gold-400/15 bg-navy-900/70 px-6 py-5">
             <div className="flex items-center justify-between">
               <span className="text-xs tracking-[0.18em] text-ivory-200/70 uppercase">
                 Subtotal
@@ -303,44 +216,27 @@ export function CartDrawer({ contact }: { contact: ContactSettings }) {
               </span>
             </div>
 
-            {showCheckoutForm ? (
-              <div className="flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setShowCheckoutForm(false)}
-                  className="rounded-sm border border-gold-400/25 px-4 py-3 text-xs font-semibold tracking-[0.14em] text-ivory-100 uppercase hover:bg-white/5 cursor-pointer"
-                >
-                  Back
-                </button>
-                <button
-                  type="submit"
-                  form="cart-order-form"
-                  disabled={submitting}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-sm bg-gold-400 px-5 py-3 text-xs font-semibold tracking-[0.18em] text-navy-950 uppercase transition hover:bg-gold-500 disabled:opacity-60 cursor-pointer"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Confirming...
-                    </>
-                  ) : (
-                    <>
-                      Order Now
-                      <ArrowRight className="h-4 w-4" />
-                    </>
+            {charity?.enabled && charity.percentage > 0 && (
+              <div className="rounded-sm border border-gold-400/20 bg-gold-400/10 px-3 py-2 text-xs text-ivory-100/90">
+                Your order contributes{" "}
+                <strong className="text-gold-300">
+                  {formatPrice(
+                    calculateCharityAmount(subtotal, charity.percentage),
+                    contact.currencySymbol
                   )}
-                </button>
+                </strong>{" "}
+                ({charity.percentage}%) to charity — at no extra cost.
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => handleOrderNow()}
-                className="flex w-full items-center justify-center gap-2 rounded-sm bg-gold-400 px-5 py-3.5 text-xs font-semibold tracking-[0.2em] text-navy-950 uppercase transition hover:bg-gold-500 cursor-pointer"
-              >
-                Order Now
-                <ArrowRight className="h-4 w-4" />
-              </button>
             )}
+
+            <button
+              type="button"
+              onClick={handleOrderNow}
+              className="flex w-full items-center justify-center gap-2 rounded-sm bg-gold-400 px-5 py-3.5 text-xs font-semibold tracking-[0.2em] text-navy-950 uppercase transition hover:bg-gold-500 cursor-pointer"
+            >
+              Order Now
+              <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
         )}
       </aside>

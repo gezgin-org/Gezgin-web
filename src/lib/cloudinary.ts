@@ -55,3 +55,59 @@ export async function uploadImageToCloudinary(
     stream.end(buffer);
   });
 }
+
+/**
+ * Extracts Cloudinary public_id from a secure_url.
+ * Example: https://res.cloudinary.com/demo/image/upload/v1797/gezgin/products/abc.webp
+ * -> "gezgin/products/abc"
+ */
+export function extractCloudinaryPublicId(
+  url?: string | null
+): string | null {
+  if (!url || !url.includes("res.cloudinary.com")) return null;
+  try {
+    const parsed = new URL(url);
+    const uploadMarker = "/upload/";
+    const idx = parsed.pathname.indexOf(uploadMarker);
+    if (idx === -1) return null;
+
+    let rest = parsed.pathname.slice(idx + uploadMarker.length);
+    // Strip optional transformation segments before version (v1234567890/)
+    const versionMatch = rest.match(/(?:^|\/)v\d+\/(.+)$/);
+    if (versionMatch?.[1]) {
+      rest = versionMatch[1];
+    }
+    // Remove file extension (.webp, .jpg, .png, etc.)
+    const withoutExt = rest.replace(/\.[^/.]+$/, "");
+    return decodeURIComponent(withoutExt) || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Safely deletes one or more Cloudinary images by their URLs.
+ * Silently ignores local (/images/...) or non-Cloudinary URLs.
+ */
+export async function deleteCloudinaryImages(
+  urls: (string | null | undefined)[]
+): Promise<void> {
+  if (!isCloudinaryConfigured()) return;
+
+  const publicIds = Array.from(
+    new Set(
+      urls
+        .map((u) => extractCloudinaryPublicId(u))
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+
+  if (publicIds.length === 0) return;
+
+  const cld = getCloudinary();
+  await Promise.allSettled(
+    publicIds.map((publicId) =>
+      cld.uploader.destroy(publicId, { resource_type: "image" })
+    )
+  );
+}

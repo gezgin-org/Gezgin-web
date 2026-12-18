@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import { GezginLogo } from "@/components/ui/GezginLogo";
 import { useCart } from "@/context/CartContext";
@@ -20,6 +20,24 @@ export function Navbar({ announcement }: { announcement?: string }) {
   const { totalItems, openCart, openSearch } = useCart();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!announcement) return;
+    function checkOverflow() {
+      const container = barRef.current;
+      const text = textRef.current;
+      if (!container || !text) return;
+      // Only enable marquee on mobile (< 768px) when text overflows
+      const isMobile = window.innerWidth < 768;
+      setIsOverflowing(isMobile && text.scrollWidth > container.clientWidth - 16);
+    }
+    checkOverflow();
+    window.addEventListener("resize", checkOverflow);
+    return () => window.removeEventListener("resize", checkOverflow);
+  }, [announcement]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -57,8 +75,31 @@ export function Navbar({ announcement }: { announcement?: string }) {
         )}
       >
         {announcement && !scrolled && (
-          <div className="hidden border-b border-gold-400/15 bg-navy-950/90 px-4 py-1.5 text-center text-[11px] tracking-[0.22em] text-gold-300/90 uppercase sm:block">
-            {announcement}
+          <div
+            ref={barRef}
+            className="relative overflow-hidden border-b border-gold-400/15 bg-navy-950/95 py-1.5 text-[10px] tracking-[0.2em] text-gold-300/90 uppercase sm:text-[11px] sm:tracking-[0.22em]"
+          >
+            {/* Hidden measurement span */}
+            <span
+              ref={textRef}
+              aria-hidden="true"
+              className="pointer-events-none invisible absolute whitespace-nowrap px-4"
+            >
+              {announcement}
+            </span>
+
+            {isOverflowing ? (
+              <div className="animate-marquee whitespace-nowrap">
+                <span className="px-8">{announcement}</span>
+                <span className="px-8" aria-hidden="true">
+                  {announcement}
+                </span>
+              </div>
+            ) : (
+              <p className="px-4 text-center whitespace-nowrap">
+                {announcement}
+              </p>
+            )}
           </div>
         )}
 

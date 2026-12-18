@@ -61,7 +61,7 @@ export function Footer({ contact }: { contact: ContactSettings }) {
               className="flex w-full items-center justify-between text-left md:pointer-events-none cursor-pointer"
             >
               <h4 className="font-display text-xs font-semibold tracking-[0.24em] text-gold-300 uppercase">
-                Maison
+                Quick Links
               </h4>
               <ChevronDown
                 className={cn(
@@ -95,11 +95,16 @@ export function Footer({ contact }: { contact: ContactSettings }) {
                 </Link>
               </li>
               <li>
+                <Link href="/charity" className="transition hover:text-gold-300">
+                  10% to Charity
+                </Link>
+              </li>
+              <li>
                 <Link
                   href="/contact"
                   className="transition hover:text-gold-300"
                 >
-                  Concierge &amp; Contact
+                  Contact Us
                 </Link>
               </li>
             </ul>
@@ -114,7 +119,7 @@ export function Footer({ contact }: { contact: ContactSettings }) {
               className="flex w-full items-center justify-between text-left md:pointer-events-none cursor-pointer"
             >
               <h4 className="font-display text-xs font-semibold tracking-[0.24em] text-gold-300 uppercase">
-                Signature Trio
+                Signature Scents
               </h4>
               <ChevronDown
                 className={cn(
@@ -156,7 +161,7 @@ export function Footer({ contact }: { contact: ContactSettings }) {
             </ul>
           </div>
 
-          {/* Atelier Concierge (Dropdown on mobile, open on desktop) */}
+          {/* Contact Us (Dropdown on mobile, open on desktop) */}
           <div className="border-t border-gold-400/15 pt-4 md:border-none md:pt-0">
             <button
               type="button"
@@ -165,7 +170,7 @@ export function Footer({ contact }: { contact: ContactSettings }) {
               className="flex w-full items-center justify-between text-left md:pointer-events-none cursor-pointer"
             >
               <h4 className="font-display text-xs font-semibold tracking-[0.24em] text-gold-300 uppercase">
-                Atelier Concierge
+                Contact Us
               </h4>
               <ChevronDown
                 className={cn(

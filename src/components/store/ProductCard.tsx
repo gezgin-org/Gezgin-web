@@ -2,14 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Heart, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "@/context/CartContext";
 import { useSiteContent } from "@/hooks/useStoreData";
 import { DEFAULT_SITE_CONTENT } from "@/lib/fallback-data";
 import { buildSingleProductWhatsAppUrl, cn } from "@/lib/utils";
-import type { Product } from "@/types";
+import type { Product, ProductVariant } from "@/types";
 
 interface ProductCardProps {
   product: Product;
@@ -47,32 +47,52 @@ export function ProductCard({
   const { addToCartAnimated } = useCart();
   const { data: siteContent } = useSiteContent(DEFAULT_SITE_CONTENT);
   const [wishlisted, setWishlisted] = useState(false);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const imageRef = useRef<HTMLAnchorElement>(null);
 
+  const variants: ProductVariant[] = useMemo(() => {
+    if (Array.isArray(product.variants) && product.variants.length > 0) {
+      return product.variants;
+    }
+    return [
+      {
+        volume: product.volume,
+        price: Number(product.price),
+        compare_at_price: product.compare_at_price,
+      },
+    ];
+  }, [product]);
+
+  const activeVariant = variants[selectedVariantIdx] || variants[0];
+  const hasMultipleVariants = variants.length > 1;
+
   const activeWhatsAppNumber =
-    whatsappNumber ||
-    siteContent?.contact?.whatsappNumber ||
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
-    "919876543210";
+    siteContent?.contact?.whatsappNumber?.trim() ||
+    whatsappNumber?.trim() ||
+    "919072777731";
 
   const isOutOfStock = product.stock <= 0;
-  const hasDiscount =
-    Boolean(product.compare_at_price) &&
-    Number(product.compare_at_price) > Number(product.price);
+  const activePrice = Number(activeVariant.price);
+  const activeCompare = activeVariant.compare_at_price
+    ? Number(activeVariant.compare_at_price)
+    : null;
+  const hasDiscount = Boolean(activeCompare) && Number(activeCompare) > activePrice;
   const discountPercent = hasDiscount
-    ? Math.round(
-      ((Number(product.compare_at_price) - Number(product.price)) /
-        Number(product.compare_at_price)) *
-      100
-    )
+    ? Math.round(((Number(activeCompare) - activePrice) / Number(activeCompare)) * 100)
     : 0;
+
+  const charityPercentage =
+    siteContent?.charity?.enabled && (siteContent?.charity?.percentage ?? 0) > 0
+      ? siteContent.charity.percentage
+      : 0;
 
   const whatsappUrl = buildSingleProductWhatsAppUrl({
     whatsappNumber: activeWhatsAppNumber,
     name: product.name,
-    volume: product.volume,
-    price: product.price,
+    volume: activeVariant.volume,
+    price: activePrice,
     currency: "₹",
+    charityPercentage,
   });
 
   function toggleWishlist(e: React.MouseEvent) {
@@ -94,30 +114,28 @@ export function ProductCard({
         className
       )}
     >
-      {/* Product Image — consistent square frame, complete bottle visible */}
+      {/* Product Image — Clean 3:4 edge-to-edge fill (1200 × 1600 px) */}
       <Link
         ref={imageRef}
         href={`/shop/${product.slug}`}
-        className="relative block aspect-square w-full overflow-hidden rounded-t-xl bg-gradient-to-b from-[#0E1A28] via-[#101D2A] to-[#0A131E] p-2.5 sm:p-3.5"
+        className="relative block aspect-[3/4] w-full overflow-hidden rounded-t-xl bg-[#F3EDE3]"
       >
-        <div className="relative h-full w-full">
-          <Image
-            src={product.image_url || "/images/razmir.jpg"}
-            alt={product.name}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-contain object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-          />
-        </div>
+        <Image
+          src={product.image_url || "/images/razmir.jpg"}
+          alt={product.name}
+          fill
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        />
 
         {/* Badge */}
         {product.is_featured ? (
-          <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-md bg-[#D9B66C] px-2 py-1 text-[9px] font-bold tracking-[0.12em] text-[#17202A] uppercase shadow-sm sm:top-3.5 sm:left-3.5 sm:px-2.5 sm:text-[10px]">
+          <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-md bg-[#D9B66C] px-2 py-1 text-[9px] font-bold tracking-[0.12em] text-[#17202A] uppercase shadow-sm sm:top-3 sm:left-3 sm:px-2.5 sm:text-[10px]">
             <Star className="h-2.5 w-2.5 fill-current sm:h-3 sm:w-3" />
             Bestseller
           </span>
         ) : hasDiscount ? (
-          <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-md border border-[#D9B66C]/50 bg-[#101D2A]/90 px-2 py-1 text-[9px] font-semibold tracking-[0.12em] text-[#E7CC94] uppercase shadow-sm backdrop-blur-xs sm:top-3.5 sm:left-3.5 sm:px-2.5 sm:text-[10px]">
+          <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-md border border-[#D9B66C]/50 bg-[#101D2A]/90 px-2 py-1 text-[9px] font-semibold tracking-[0.12em] text-[#E7CC94] uppercase shadow-sm backdrop-blur-xs sm:top-3 sm:left-3 sm:px-2.5 sm:text-[10px]">
             <Star className="h-2.5 w-2.5 fill-current sm:h-3 sm:w-3" />
             Special
           </span>
@@ -128,14 +146,14 @@ export function ProductCard({
           type="button"
           onClick={toggleWishlist}
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#101D2A]/55 text-[#F7F3EA] backdrop-blur-xs transition hover:bg-[#101D2A]/85 sm:top-3.5 sm:right-3.5 sm:h-8 sm:w-8 cursor-pointer"
+          className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/85 text-[#17202A] shadow-xs backdrop-blur-xs transition hover:bg-white sm:top-3 sm:right-3 sm:h-8 sm:w-8 cursor-pointer"
         >
           <Heart
             className={cn(
               "h-4 w-4 transition sm:h-[18px] sm:w-[18px]",
               wishlisted
-                ? "fill-[#D9B66C] text-[#D9B66C]"
-                : "text-[#F7F3EA] hover:text-[#D9B66C]"
+                ? "fill-[#C89C4B] text-[#C89C4B]"
+                : "text-[#17202A]/75 hover:text-[#C89C4B]"
             )}
           />
         </button>
@@ -155,16 +173,16 @@ export function ProductCard({
           </h3>
         </Link>
 
-        {/* Price + Discount Pill + Volume */}
+        {/* Price + Discount Pill + Volume (or dynamic Size Variant Pills) */}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 sm:mt-3">
           <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
             <span className="text-base font-bold tracking-tight text-[#17202A] sm:text-[22px]">
-              ₹{formatInrNumber(product.price)}
+              ₹{formatInrNumber(activePrice)}
             </span>
-            {hasDiscount && (
+            {hasDiscount && activeCompare && (
               <>
                 <span className="text-[11px] text-[#837B70] line-through sm:text-sm">
-                  ₹{formatInrNumber(Number(product.compare_at_price))}
+                  ₹{formatInrNumber(activeCompare)}
                 </span>
                 <span className="rounded-md bg-[#DCEFD8] px-1.5 py-0.5 text-[9px] font-bold tracking-[0.04em] text-[#286323] uppercase sm:px-2 sm:text-[11px]">
                   {discountPercent}% OFF
@@ -173,13 +191,39 @@ export function ProductCard({
             )}
           </div>
 
-          <span className="text-[10px] font-medium tracking-[0.1em] text-[#756E64] uppercase sm:text-xs">
-            {product.volume}
-          </span>
+          {!hasMultipleVariants && (
+            <span className="text-[10px] font-medium tracking-[0.1em] text-[#756E64] uppercase sm:text-xs">
+              {activeVariant.volume}
+            </span>
+          )}
         </div>
 
+        {/* Dynamic Size Variant Switcher (when product has multiple sizes) */}
+        {hasMultipleVariants && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {variants.map((v, idx) => {
+              const selected = idx === selectedVariantIdx;
+              return (
+                <button
+                  key={`${v.volume}-${idx}`}
+                  type="button"
+                  onClick={() => setSelectedVariantIdx(idx)}
+                  className={cn(
+                    "rounded-md px-2 py-1 text-[10px] font-semibold tracking-[0.08em] uppercase transition sm:px-2.5 sm:text-[11px] cursor-pointer",
+                    selected
+                      ? "bg-[#101D2A] text-[#E7CC94]"
+                      : "border border-[#DDD4C6] bg-white text-[#4A443D] hover:border-[#C8A052]"
+                  )}
+                >
+                  {v.volume}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Two Action Buttons: ORDER NOW (WhatsApp) + ADD TO CART */}
-        <div className="mt-3.5 flex flex-col gap-2 sm:mt-4">
+        <div className="mt-auto flex flex-col gap-2 pt-3.5 sm:pt-4">
           {isOutOfStock ? (
             <button
               type="button"
@@ -204,7 +248,13 @@ export function ProductCard({
             type="button"
             disabled={isOutOfStock}
             onClick={(e) =>
-              addToCartAnimated(product, 1, imageRef.current, e.currentTarget)
+              addToCartAnimated(
+                product,
+                1,
+                imageRef.current,
+                e.currentTarget,
+                activeVariant
+              )
             }
             className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-[#101D2A]/25 bg-white/75 px-3 text-[11px] font-semibold tracking-[0.12em] text-[#17202A] uppercase transition hover:border-[#101D2A] hover:bg-[#101D2A] hover:text-[#F7F3EA] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:gap-2 sm:text-xs cursor-pointer"
           >

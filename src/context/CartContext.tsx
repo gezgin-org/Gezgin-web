@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
-import type { CartItem, Product } from "@/types";
+import type { CartItem, Product, ProductVariant } from "@/types";
 
 const CART_STORAGE_KEY = "gezgin_cart_v1";
 
@@ -34,13 +34,19 @@ interface CartContextValue {
   closeSearch: () => void;
   openQuickOrder: (product: Product, quantity?: number) => void;
   closeQuickOrder: () => void;
-  addToCart: (product: Product, quantity?: number, showToast?: boolean) => void;
-  /** Adds to cart, plays the pick-and-drop trolley animation, then opens the cart drawer */
+  addToCart: (
+    product: Product,
+    quantity?: number,
+    showToast?: boolean,
+    variant?: ProductVariant
+  ) => void;
+  /** Adds to cart, plays the pick-and-drop gift box animation, then opens the cart drawer */
   addToCartAnimated: (
     product: Product,
     quantity?: number,
     sourceEl?: HTMLElement | null,
-    fallbackEl?: HTMLElement | null
+    fallbackEl?: HTMLElement | null,
+    variant?: ProductVariant
   ) => void;
   flyRequest: FlyRequest | null;
   finishFly: () => void;
@@ -84,25 +90,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items, hydrated]);
 
   const addToCart = useCallback(
-    (product: Product, quantity = 1, showToast = true) => {
+    (
+      product: Product,
+      quantity = 1,
+      showToast = true,
+      variant?: ProductVariant
+    ) => {
+      const chosenVolume = variant?.volume || product.volume;
+      const chosenPrice = Number(variant?.price ?? product.price);
+      const itemKey = `${product.id}::${chosenVolume}`;
+
       setItems((prev) => {
-        const existing = prev.find((i) => i.productId === product.id);
+        const existing = prev.find((i) => i.productId === itemKey);
         if (existing) {
           return prev.map((i) =>
-            i.productId === product.id
-              ? { ...i, quantity: i.quantity + quantity }
+            i.productId === itemKey
+              ? { ...i, quantity: i.quantity + quantity, price: chosenPrice }
               : i
           );
         }
         return [
           ...prev,
           {
-            productId: product.id,
+            productId: itemKey,
             slug: product.slug,
             name: product.name,
             tagline: product.tagline,
-            price: Number(product.price),
-            volume: product.volume,
+            price: chosenPrice,
+            volume: chosenVolume,
             image_url: product.image_url,
             quantity,
           },
@@ -110,8 +125,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       });
 
       if (showToast) {
-        toast.success(`${product.name} added to your bag`, {
-          description: `${product.volume} · Quantity: ${quantity}`,
+        toast.success(`${product.name} (${chosenVolume}) added to your bag`, {
+          description: `Quantity: ${quantity}`,
           action: {
             label: "View Bag",
             onClick: () => setIsCartOpen(true),
@@ -127,10 +142,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       product: Product,
       quantity = 1,
       sourceEl?: HTMLElement | null,
-      fallbackEl?: HTMLElement | null
+      fallbackEl?: HTMLElement | null,
+      variant?: ProductVariant
     ) => {
       // Cart state updates instantly, so rapid taps never lose items
-      addToCart(product, quantity, false);
+      addToCart(product, quantity, false, variant);
 
       if (typeof window === "undefined") return;
 

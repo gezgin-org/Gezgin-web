@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Sparkles, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, Award, ShieldCheck, Truck } from "lucide-react";
 import { CategoryCard } from "@/components/store/CategoryCard";
 import { HomeHero } from "@/components/store/HomeHero";
 import { HomeProductsRow } from "@/components/store/HomeProductsRow";
@@ -9,6 +9,7 @@ import {
   fetchStorefrontCategories,
   fetchStorefrontProducts,
 } from "@/lib/data";
+import { formatPrice } from "@/lib/utils";
 
 export const revalidate = 60;
 
@@ -116,10 +117,10 @@ export default async function HomePage() {
               </div>
               <div className="absolute -right-3 -bottom-4 hidden border border-gold-400/30 bg-navy-950/95 px-6 py-4 shadow-xl sm:block">
                 <p className="font-display text-xs tracking-[0.22em] text-gold-300 uppercase">
-                  30% Extrait Oil
+                  30% Pure Perfume Oil
                 </p>
                 <p className="mt-0.5 font-serif text-sm italic text-ivory-200/75">
-                  Macerated 12 weeks in dark glass
+                  Aged 12 weeks for deeper scent
                 </p>
               </div>
             </div>
@@ -151,19 +152,83 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Subtle 10% Charity Pledge Band (Only shown when enabled in Admin CMS) */}
+      {siteContent.charity.enabled && (
+        <section className="border-t border-gold-400/20 bg-navy-950 py-12 text-ivory-50 sm:py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+            <div className="flex flex-col items-start justify-between gap-8 rounded-xl border border-gold-400/20 bg-navy-900/60 p-6 sm:p-8 lg:flex-row lg:items-center">
+              <div className="max-w-xl">
+                <p className="text-[11px] font-semibold tracking-[0.26em] text-gold-400 uppercase">
+                  {siteContent.charity.eyebrow || "OUR HOUSE PLEDGE"}
+                </p>
+                <h2 className="mt-2 font-display text-xl tracking-[0.12em] text-ivory-50 uppercase sm:text-2xl">
+                  {siteContent.charity.percentage}% of Every Order Goes to Charity
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-ivory-200/75">
+                  {siteContent.charity.subtitle}
+                </p>
+                <Link
+                  href="/charity"
+                  className="group mt-4 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-gold-300 uppercase transition hover:text-gold-400"
+                >
+                  View Charity Ledger
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                </Link>
+              </div>
+
+              <div className="grid w-full grid-cols-3 gap-3 sm:gap-4 lg:w-auto">
+                <div className="rounded-lg border border-gold-400/15 bg-navy-950/80 px-3.5 py-3 text-center sm:px-5">
+                  <p className="text-[10px] tracking-[0.14em] text-ivory-200/55 uppercase">
+                    Raised
+                  </p>
+                  <p className="mt-1 font-display text-base font-semibold text-ivory-50 sm:text-xl">
+                    {formatPrice(
+                      siteContent.charity.totalRaised,
+                      siteContent.contact.currencySymbol
+                    )}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-gold-400/30 bg-navy-950/80 px-3.5 py-3 text-center sm:px-5">
+                  <p className="text-[10px] tracking-[0.14em] text-gold-300/80 uppercase">
+                    Donated
+                  </p>
+                  <p className="mt-1 font-display text-base font-semibold text-gold-400 sm:text-xl">
+                    {formatPrice(
+                      siteContent.charity.totalDonated,
+                      siteContent.contact.currencySymbol
+                    )}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-gold-400/15 bg-navy-950/80 px-3.5 py-3 text-center sm:px-5">
+                  <p className="text-[10px] tracking-[0.14em] text-ivory-200/55 uppercase">
+                    Available
+                  </p>
+                  <p className="mt-1 font-display text-base font-semibold text-emerald-300 sm:text-xl">
+                    {formatPrice(
+                      siteContent.charity.availableFund,
+                      siteContent.contact.currencySymbol
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Luxury Promise Strip */}
       <section className="border-t border-ivory-300 bg-ivory-50 py-14">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:grid-cols-3 sm:px-6 lg:px-10">
           <div className="flex items-start gap-4">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-gold-500/35 bg-ivory-200/80 text-gold-600">
-              <Sparkles className="h-5 w-5" />
+              <Award className="h-5 w-5" />
             </div>
             <div>
               <h3 className="font-display text-sm font-semibold tracking-[0.16em] text-ink-900 uppercase">
-                Extrait de Parfum
+                Long-Lasting Perfume
               </h3>
               <p className="mt-1 text-sm text-ink-500">
-                High-concentration formulations crafted for enduring 12-hour sillage.
+                High-concentration perfume oil crafted for 12-hour long-lasting scent.
               </p>
             </div>
           </div>
@@ -191,7 +256,7 @@ export default async function HomePage() {
                 Small-Batch Guarantee
               </h3>
               <p className="mt-1 text-sm text-ink-500">
-                Every bottle is hand-filled, sealed, and quality inspected in our atelier.
+                Every bottle is hand-filled, sealed, and quality checked in our studio.
               </p>
             </div>
           </div>

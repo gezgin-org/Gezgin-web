@@ -9,6 +9,12 @@ import {
 } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils";
 
+const variantSchema = z.object({
+  volume: z.string().min(1),
+  price: z.coerce.number().min(0),
+  compare_at_price: z.coerce.number().min(0).nullable().optional(),
+});
+
 const productSchema = z.object({
   name: z.string().min(2, "Product name is required"),
   slug: z.string().optional(),
@@ -18,7 +24,8 @@ const productSchema = z.object({
   price: z.coerce.number().min(0, "Price must be 0 or greater"),
   compare_at_price: z.coerce.number().min(0).nullable().optional(),
   volume: z.string().default("50 ML"),
-  concentration: z.string().default("Extrait de Parfum"),
+  variants: z.array(variantSchema).default([]),
+  concentration: z.string().default("Pure Perfume Oil"),
   image_url: z.string().min(1, "Product image is required"),
   gallery_urls: z.array(z.string()).default([]),
   top_notes: z.array(z.string()).default([]),

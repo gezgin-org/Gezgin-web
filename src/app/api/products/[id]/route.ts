@@ -1,12 +1,19 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { deleteCloudinaryImages } from "@/lib/cloudinary";
 import {
   createServerSupabaseClient,
   getVerifiedAdmin,
   isSupabaseConfigured,
 } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils";
+
+const variantSchema = z.object({
+  volume: z.string().min(1),
+  price: z.coerce.number().min(0),
+  compare_at_price: z.coerce.number().min(0).nullable().optional(),
+});
 
 const updateProductSchema = z.object({
   name: z.string().min(2).optional(),
@@ -17,6 +24,7 @@ const updateProductSchema = z.object({
   price: z.coerce.number().min(0).optional(),
   compare_at_price: z.coerce.number().min(0).nullable().optional(),
   volume: z.string().optional(),
+  variants: z.array(variantSchema).optional(),
   concentration: z.string().optional(),
   image_url: z.string().optional(),
   gallery_urls: z.array(z.string()).optional(),
@@ -64,6 +72,20 @@ export async function PATCH(
     }
 
     const supabase = await createServerSupabaseClient();
+
+    // Fetch existing image_url so we can clean up Cloudinary if image is replaced
+    let oldImageUrl: string | null = null;
+    if (typeof updates.image_url === "string") {
+      const { data: existing } = await supabase
+        .from("products")
+        .select("image_url")
+        .eq("id", id)
+        .maybeSingle();
+      if (existing?.image_url && existing.image_url !== updates.image_url) {
+        oldImageUrl = existing.image_url;
+      }
+    }
+
     const { data, error } = await supabase
       .from("products")
       .update(updates)
@@ -73,6 +95,10 @@ export async function PATCH(
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    if (oldImageUrl) {
+      await deleteCloudinaryImages([oldImageUrl]);
     }
 
     revalidatePath("/");
@@ -107,10 +133,25 @@ export async function DELETE(
   try {
     const { id } = await context.params;
     const supabase = await createServerSupabaseClient();
+
+    // Fetch image URLs before deleting so we can also remove them from Cloudinary
+    const { data: existing } = await supabase
+      .from("products")
+      .select("image_url, gallery_urls")
+      .eq("id", id)
+      .maybeSingle();
+
     const { error } = await supabase.from("products").delete().eq("id", id);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    if (existing) {
+      await deleteCloudinaryImages([
+        existing.image_url,
+        ...(Array.isArray(existing.gallery_urls) ? existing.gallery_urls : []),
+      ]);
     }
 
     revalidatePath("/");

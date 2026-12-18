@@ -74,7 +74,7 @@ export function QuickOrderModal({ contact }: { contact: ContactSettings }) {
     });
 
     setSubmitting(false);
-    toast.success("Order ready — redirecting to concierge...");
+    toast.success("Order ready — opening WhatsApp...");
     window.open(url, "_blank", "noopener,noreferrer");
     setName("");
     setPhone("");
@@ -88,7 +88,7 @@ export function QuickOrderModal({ contact }: { contact: ContactSettings }) {
       open={Boolean(quickOrderItem)}
       onClose={closeQuickOrder}
       title="Complete Your Order"
-      description="Provide your delivery details and confirm directly with our concierge."
+      description="Provide your delivery details and confirm your order directly with us."
       maxWidthClass="max-w-lg"
       theme="dark"
     >

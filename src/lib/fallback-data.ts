@@ -13,51 +13,77 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     heroImage: "/images/hero-trio.jpg",
   },
   collection: {
-    eyebrow: "HAUTE PARFUMERIE",
+    eyebrow: "LUXURY FRAGRANCES",
     heading: "OUR COLLECTION",
     subtitle: "Explore our curated fragrance families.",
   },
   story: {
     eyebrow: "THE HOUSE OF GEZGIN",
     heading: "CRAFTED FOR THOSE WHO WANDER WITH PURPOSE",
-    lead: "Born from the spirit of timeless journeys, GEZGIN captures rare botanicals, smoked resins, and nocturnal warmth in small-batch Extraits de Parfum.",
+    lead: "Born from the spirit of timeless journeys, GEZGIN captures rare botanicals, smoked resins, and warm woods in small-batch luxury perfumes.",
     body1:
-      "Every flacon begins in our private atelier, where master perfumers macerate ethically sourced Cambodian oud, crimson saffron, and Calabrian bergamot for twelve unhurried weeks. We believe fragrance is not merely worn—it is remembered.",
+      "Every bottle begins in our private studio, where our perfumers carefully age ethically sourced oud, crimson saffron, and fresh bergamot for twelve unhurried weeks. We believe fragrance is not merely worn—it is remembered.",
     body2:
-      "Housed in weighted matte-obsidian glass crowned with hand-finished metallic spheres, each GEZGIN creation balances architectural restraint with olfactory depth.",
+      "Housed in weighted matte-black glass crowned with hand-finished metallic spheres, each GEZGIN creation balances clean design with rich, lasting depth.",
     quote: "True elegance whispers long after you have left the room.",
-    quoteAuthor: "GEZGIN ATELIER",
+    quoteAuthor: "GEZGIN STUDIO",
     atelierImage: "/images/atelier.jpg",
     pillars: [
       {
-        title: "Extrait Concentration",
+        title: "30% Pure Perfume Oil",
         description:
-          "Formulated at 30% pure perfume oil for an intimate, 12-hour skin trail that evolves from dusk to dawn.",
+          "High-concentration formula for an intimate, 12-hour lasting fragrance from dusk to dawn.",
       },
       {
         title: "Rare Raw Ingredients",
         description:
-          "Hand-selected saffron, wild resinous oud, Madagascar vanilla, and cold-pressed citrus absolutes.",
+          "Hand-selected saffron, rich oud, Madagascar vanilla, and cold-pressed citrus oils.",
       },
       {
-        title: "Small-Batch Maceration",
+        title: "Small-Batch Aging",
         description:
-          "Each batch is rested in dark glass vessels and hand-inspected before filling every 50 ML matte flacon.",
+          "Each batch is rested in dark glass vessels and hand-checked before filling every bottle.",
       },
     ],
   },
   contact: {
     brandName: "GEZGIN",
     brandSubtitle: "ESSENCE OF ELEGANCE",
-    whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919876543210",
+    whatsappNumber: "919072777731",
     currencySymbol: "₹",
-    email: "concierge@gezginperfumes.in",
-    phone: "+91 98765 43210",
+    email: "support@gezginperfumes.in",
+    phone: "+91 90727 77731",
     address: "GEZGIN Boutique, Bandra West, Mumbai, India",
     hours: "Mon – Sat, 10:00 AM – 8:30 PM IST",
     instagramUrl: "https://instagram.com",
-    announcementText: "Complimentary luxury gift wrapping & pan-India delivery on every GEZGIN order",
+    announcementText: "10% of every GEZGIN order goes to charity · Free pan-India delivery",
     footerNote: "Small-batch luxury fragrances crafted with rare botanicals and timeless restraint.",
+  },
+  charity: {
+    enabled: true,
+    programName: "GEZGIN Giving",
+    percentage: 10,
+    eyebrow: "OUR HOUSE PLEDGE",
+    heading: "10% OF EVERY ORDER GOES TO CHARITY",
+    subtitle: "Every fragrance you choose quietly supports food, education, and community welfare—at no extra cost to you.",
+    missionTitle: "Luxury That Gives Back",
+    missionBody:
+      "At GEZGIN, we believe true elegance is measured by the warmth you leave behind. From every perfume order placed with us, we set aside 10% directly into our community charity fund. Because orders are confirmed personally via WhatsApp, we update this transparency ledger regularly so you can see exactly how much has been raised, donated, and is ready for our next drive.",
+    coverImage: "/images/atelier.jpg",
+    totalRaised: 25000,
+    totalDonated: 18000,
+    availableFund: 7000,
+    lastUpdated: "December 2026",
+    updates: [
+      {
+        id: "charity-init-1",
+        title: "Community Food & Essentials Drive",
+        date: "December 2026",
+        amount: 18000,
+        note: "Essential food kits and school supplies distributed to local families from our debut batch proceeds.",
+        image_url: "",
+      },
+    ],
   },
 };
 

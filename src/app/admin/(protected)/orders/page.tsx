@@ -68,7 +68,7 @@ export default function AdminOrdersPage() {
     <div className="space-y-6">
       <div>
         <p className="text-xs font-semibold tracking-[0.26em] text-gold-400 uppercase">
-          Sales &amp; Concierge
+          Sales &amp; Orders
         </p>
         <h1 className="mt-1 font-display text-2xl tracking-[0.14em] text-ivory-50 uppercase">
           Orders Management

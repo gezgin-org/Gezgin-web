@@ -19,7 +19,7 @@ export function HomeHero({ hero }: HomeHeroProps) {
     "/images/razmir-dark.jpg";
 
   return (
-    <section className="relative flex min-h-[86vh] flex-col overflow-hidden bg-[#040d1a] pt-24 text-ivory-50 md:min-h-[620px] md:h-[min(56vw,780px)] md:flex-row md:items-center md:pt-28">
+    <section className="relative flex min-h-[86vh] flex-col overflow-hidden bg-[#040d1a] pt-28 text-ivory-50 md:min-h-[620px] md:h-[min(56vw,780px)] md:flex-row md:items-center md:pt-28">
       {/* Desktop Full-Bleed Background Image — starts below navbar, never crops bottle caps */}
       <div className="absolute inset-x-0 top-16 bottom-0 hidden md:block">
         <Image

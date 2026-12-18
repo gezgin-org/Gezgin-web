@@ -63,7 +63,7 @@ export default function AdminDashboardPage() {
           Overview
         </p>
         <h1 className="mt-1 font-display text-2xl tracking-[0.14em] text-ivory-50 uppercase sm:text-3xl">
-          Atelier Dashboard
+          Admin Dashboard
         </h1>
       </div>
 

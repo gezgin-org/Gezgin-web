@@ -173,7 +173,7 @@ export function AdminShell({
               <Menu className="h-5 w-5" />
             </button>
             <span className="font-display text-xs tracking-[0.24em] text-gold-300 uppercase">
-              GEZGIN Maison Management
+              GEZGIN Admin Panel
             </span>
           </div>
 

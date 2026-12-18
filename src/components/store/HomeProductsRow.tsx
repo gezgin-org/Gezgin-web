@@ -40,10 +40,10 @@ export function HomeProductsRow({ products }: HomeProductsRowProps) {
         </button>
       </div>
 
-      {/* Mobile: 2 cards in a row | Desktop: Single X-Axis Row */}
+      {/* Mobile: 2 cards in a row | Desktop: Single X-Axis Row (scrollbar hidden) */}
       <div
         ref={scrollRef}
-        className="grid grid-cols-2 gap-3 sm:gap-5 md:flex md:flex-nowrap md:gap-6 md:overflow-x-auto md:pb-4 md:snap-x md:snap-mandatory"
+        className="no-scrollbar grid grid-cols-2 gap-3 sm:gap-5 md:flex md:flex-nowrap md:gap-6 md:overflow-x-auto md:pb-2 md:snap-x md:snap-mandatory"
       >
         {products.map((product) => (
           <div

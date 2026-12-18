@@ -15,7 +15,7 @@ export async function StorefrontShell({ children }: { children: ReactNode }) {
       <Navbar announcement={siteContent.contact.announcementText} />
       <main className="flex-1">{children}</main>
       <Footer contact={siteContent.contact} />
-      <CartDrawer contact={siteContent.contact} />
+      <CartDrawer contact={siteContent.contact} charity={siteContent.charity} />
       <QuickOrderModal contact={siteContent.contact} />
       <SearchModal currency={siteContent.contact.currencySymbol} />
       <CartFlyOverlay />

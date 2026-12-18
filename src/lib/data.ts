@@ -145,6 +145,7 @@ export async function fetchSiteContent(): Promise<SiteContent> {
       collection: { ...DEFAULT_SITE_CONTENT.collection },
       story: { ...DEFAULT_SITE_CONTENT.story },
       contact: { ...DEFAULT_SITE_CONTENT.contact },
+      charity: { ...DEFAULT_SITE_CONTENT.charity },
     };
 
     for (const row of data) {
@@ -156,6 +157,8 @@ export async function fetchSiteContent(): Promise<SiteContent> {
         merged.story = { ...merged.story, ...row.value };
       } else if (row.key === "contact" && row.value) {
         merged.contact = { ...merged.contact, ...row.value };
+      } else if (row.key === "charity" && row.value) {
+        merged.charity = { ...merged.charity, ...row.value };
       }
     }
 

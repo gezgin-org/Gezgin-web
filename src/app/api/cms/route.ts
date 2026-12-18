@@ -9,7 +9,7 @@ import {
 } from "@/lib/supabase/server";
 
 const cmsUpdateSchema = z.object({
-  key: z.enum(["hero", "collection", "story", "contact"]),
+  key: z.enum(["hero", "collection", "story", "contact", "charity"]),
   value: z.record(z.string(), z.unknown()),
 });
 
@@ -64,6 +64,7 @@ export async function PUT(request: Request) {
     revalidatePath("/collection");
     revalidatePath("/shop");
     revalidatePath("/contact");
+    revalidatePath("/charity");
 
     const updated = await fetchSiteContent();
     return NextResponse.json({ content: updated });

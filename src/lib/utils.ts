@@ -24,8 +24,26 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+export const DEFAULT_WHATSAPP_NUMBER = "919072777731";
+
+export function resolveWhatsAppNumber(number?: string | null): string {
+  const digits = (number || "").replace(/[^\d]/g, "");
+  if (!digits) return DEFAULT_WHATSAPP_NUMBER;
+  // Auto-prepend India country code (91) if a 10-digit mobile number is entered
+  if (digits.length === 10) return `91${digits}`;
+  return digits;
+}
+
+export function calculateCharityAmount(
+  amount: number,
+  percentage = 10
+): number {
+  const pct = Math.max(0, Math.min(100, Number(percentage) || 0));
+  return Math.round(((Number(amount) || 0) * pct) / 100);
+}
+
 export function buildWhatsAppOrderUrl(params: {
-  whatsappNumber: string;
+  whatsappNumber?: string | null;
   items: CartItem[];
   currency?: string;
   customerName?: string;
@@ -33,6 +51,7 @@ export function buildWhatsAppOrderUrl(params: {
   customerAddress?: string;
   customerNotes?: string;
   orderNumber?: string;
+  charityPercentage?: number;
 }): string {
   const {
     whatsappNumber,
@@ -43,13 +62,18 @@ export function buildWhatsAppOrderUrl(params: {
     customerAddress,
     customerNotes,
     orderNumber,
+    charityPercentage,
   } = params;
 
-  const cleanNumber = whatsappNumber.replace(/[^\d]/g, "") || "919876543210";
+  const cleanNumber = resolveWhatsAppNumber(whatsappNumber);
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const charityContribution =
+    charityPercentage && charityPercentage > 0
+      ? calculateCharityAmount(subtotal, charityPercentage)
+      : 0;
 
   const lines: string[] = [
-    "✨ *GEZGIN — Essence of Elegance*",
+    "*GEZGIN — Essence of Elegance*",
     orderNumber ? `Order Ref: *${orderNumber}*` : "New Fragrance Order Request",
     "",
     "*Selected Fragrances:*",
@@ -63,6 +87,12 @@ export function buildWhatsAppOrderUrl(params: {
     "",
     `*Total:* ${formatPrice(subtotal, currency)}`,
   ];
+
+  if (charityContribution > 0) {
+    lines.push(
+      `Charity Share (${charityPercentage}%): ${formatPrice(charityContribution, currency)} (included at no extra cost)`
+    );
+  }
 
   if (customerName || customerPhone || customerAddress || customerNotes) {
     lines.push("", "*Delivery Details:*");
@@ -79,24 +109,42 @@ export function buildWhatsAppOrderUrl(params: {
 }
 
 export function buildSingleProductWhatsAppUrl(params: {
-  whatsappNumber: string;
+  whatsappNumber?: string | null;
   name: string;
   volume: string;
   price: number;
   currency?: string;
+  charityPercentage?: number;
 }): string {
-  const { whatsappNumber, name, volume, price, currency = "₹" } = params;
-  const cleanNumber = whatsappNumber.replace(/[^\d]/g, "") || "919876543210";
+  const {
+    whatsappNumber,
+    name,
+    volume,
+    price,
+    currency = "₹",
+    charityPercentage,
+  } = params;
+  const cleanNumber = resolveWhatsAppNumber(whatsappNumber);
+  const charityContribution =
+    charityPercentage && charityPercentage > 0
+      ? calculateCharityAmount(price, charityPercentage)
+      : 0;
 
-  const message = [
+  const lines = [
     "Hi GEZGIN! I'm interested in ordering:",
     "",
     `Product: ${name}`,
     `Size: ${volume}`,
     `Price: ${formatPrice(price, currency)}`,
-    "",
-    "Please share the ordering and delivery details.",
-  ].join("\n");
+  ];
 
-  return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`;
+  if (charityContribution > 0) {
+    lines.push(
+      `Charity Share (${charityPercentage}%): ${formatPrice(charityContribution, currency)} (included at no extra cost)`
+    );
+  }
+
+  lines.push("", "Please share the ordering and delivery details.");
+
+  return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
 }

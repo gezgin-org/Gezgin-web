@@ -6,17 +6,17 @@ import { toast } from "sonner";
 import { ModernSelect } from "@/components/ui/ModernSelect";
 
 const SUBJECT_OPTIONS = [
-  { value: "Fragrance Consultation", label: "Fragrance Consultation" },
+  { value: "Fragrance Help", label: "Fragrance Help" },
   { value: "Order Assistance", label: "Order Assistance" },
-  { value: "Bespoke & Corporate Gifting", label: "Bespoke & Corporate Gifting" },
-  { value: "Stockist / Wholesale Inquiry", label: "Stockist / Wholesale Inquiry" },
+  { value: "Custom & Corporate Gifting", label: "Custom & Corporate Gifting" },
+  { value: "Wholesale & Bulk Orders", label: "Wholesale & Bulk Orders" },
 ];
 
 export function ContactFormClient() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [subject, setSubject] = useState("Fragrance Consultation");
+  const [subject, setSubject] = useState("Fragrance Help");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -45,8 +45,8 @@ export function ContactFormClient() {
         throw new Error(json.error || "Unable to send your message.");
       }
 
-      toast.success("Message received by our concierge", {
-        description: "We will reply to you shortly.",
+      toast.success("Message sent successfully", {
+        description: "Our team will get back to you shortly.",
       });
       setName("");
       setEmail("");
@@ -71,7 +71,7 @@ export function ContactFormClient() {
           Send an Inquiry
         </h2>
         <p className="mt-1 font-serif text-base italic text-ink-500">
-          Private consultations, bespoke gifting, or boutique orders.
+          Fragrance guidance, custom gifting, or bulk orders.
         </p>
       </div>
 
@@ -113,7 +113,7 @@ export function ContactFormClient() {
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="+90 555 ..."
+            placeholder="+91 90727 ..."
             className="w-full rounded-sm border border-ivory-300 bg-white px-3.5 py-2.5 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
           />
         </div>
@@ -137,7 +137,7 @@ export function ContactFormClient() {
           required
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="How may our concierge assist you?"
+          placeholder="How can we help you?"
           className="w-full rounded-sm border border-ivory-300 bg-white px-3.5 py-2.5 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
         />
       </div>

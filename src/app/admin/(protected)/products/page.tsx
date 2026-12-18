@@ -3,6 +3,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Loader2,
   Pencil,
   Plus,
@@ -18,7 +21,13 @@ import { ModernSelect } from "@/components/ui/ModernSelect";
 import { AdminTableSkeleton } from "@/components/ui/Skeletons";
 import { queryKeys, useCategories, useProducts } from "@/hooks/useStoreData";
 import { formatPrice, slugify } from "@/lib/utils";
-import type { Product } from "@/types";
+import type { Product, ProductVariant } from "@/types";
+
+interface VariantDraft {
+  volume: string;
+  price: string;
+  compare_at_price: string;
+}
 
 interface ProductFormState {
   name: string;
@@ -26,9 +35,7 @@ interface ProductFormState {
   tagline: string;
   description: string;
   category_id: string;
-  price: string;
-  compare_at_price: string;
-  volume: string;
+  variants: VariantDraft[];
   concentration: string;
   image_url: string;
   top_notes: string;
@@ -46,11 +53,9 @@ const EMPTY_FORM: ProductFormState = {
   tagline: "",
   description: "",
   category_id: "",
-  price: "2499",
-  compare_at_price: "",
-  volume: "50 ML",
-  concentration: "Extrait de Parfum",
-  image_url: "/images/razmir.jpg",
+  variants: [{ volume: "", price: "", compare_at_price: "" }],
+  concentration: "Pure Perfume Oil",
+  image_url: "",
   top_notes: "",
   heart_notes: "",
   base_notes: "",
@@ -65,6 +70,13 @@ function splitNotes(str: string): string[] {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+function parseSizeNumber(volume: string, fallbackPrice: string): number {
+  const match = volume.match(/(\d+(?:\.\d+)?)/);
+  if (match) return parseFloat(match[1]);
+  const price = parseFloat(fallbackPrice);
+  return Number.isFinite(price) ? price : Number.MAX_SAFE_INTEGER;
 }
 
 export default function AdminProductsPage() {
@@ -144,15 +156,32 @@ export default function AdminProductsPage() {
 
   function openEdit(p: Product) {
     setEditing(p);
+    const loadedVariants: VariantDraft[] =
+      Array.isArray(p.variants) && p.variants.length > 0
+        ? p.variants.map((v: ProductVariant) => ({
+            volume: v.volume,
+            price: String(v.price),
+            compare_at_price: v.compare_at_price
+              ? String(v.compare_at_price)
+              : "",
+          }))
+        : [
+            {
+              volume: p.volume || "",
+              price: String(p.price ?? ""),
+              compare_at_price: p.compare_at_price
+                ? String(p.compare_at_price)
+                : "",
+            },
+          ];
+
     setForm({
       name: p.name,
       slug: p.slug,
       tagline: p.tagline,
       description: p.description,
       category_id: p.category_id || "",
-      price: String(p.price),
-      compare_at_price: p.compare_at_price ? String(p.compare_at_price) : "",
-      volume: p.volume,
+      variants: loadedVariants,
       concentration: p.concentration,
       image_url: p.image_url,
       top_notes: p.top_notes.join(", "),
@@ -168,16 +197,37 @@ export default function AdminProductsPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const cleanedVariants: ProductVariant[] = form.variants
+      .filter((v) => v.volume.trim() && v.price.trim() !== "")
+      .map((v) => ({
+        volume: v.volume.trim(),
+        price: Number(v.price) || 0,
+        compare_at_price: v.compare_at_price ? Number(v.compare_at_price) : null,
+      }));
+
+    if (cleanedVariants.length === 0) {
+      toast.error("Please add at least one size and selling price.");
+      return;
+    }
+
+    if (!form.image_url.trim()) {
+      toast.error("Please upload a product image.");
+      return;
+    }
+
+    const primary = cleanedVariants[0];
+
     saveMutation.mutate({
       name: form.name.trim(),
       slug: form.slug.trim() || slugify(form.name),
       tagline: form.tagline.trim(),
       description: form.description.trim(),
       category_id: form.category_id || null,
-      price: Number(form.price),
-      compare_at_price: form.compare_at_price ? Number(form.compare_at_price) : null,
-      volume: form.volume.trim() || "50 ML",
-      concentration: form.concentration.trim() || "Extrait de Parfum",
+      price: primary.price,
+      compare_at_price: primary.compare_at_price ?? null,
+      volume: primary.volume,
+      variants: cleanedVariants,
+      concentration: form.concentration.trim() || "Pure Perfume Oil",
       image_url: form.image_url.trim(),
       gallery_urls: form.image_url.trim() ? [form.image_url.trim()] : [],
       top_notes: splitNotes(form.top_notes),
@@ -266,7 +316,11 @@ export default function AdminProductsPage() {
                             )}
                           </div>
                           <p className="text-xs text-ivory-200/55">
-                            {product.volume} · {product.tagline}
+                            {Array.isArray(product.variants) &&
+                            product.variants.length > 0
+                              ? product.variants.map((v) => v.volume).join(" · ")
+                              : product.volume}
+                            {product.tagline ? ` · ${product.tagline}` : ""}
                           </p>
                         </div>
                       </div>
@@ -282,11 +336,10 @@ export default function AdminProductsPage() {
                     </td>
                     <td className="px-5 py-3.5">
                       <span
-                        className={`inline-block rounded-sm px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase ${
-                          product.is_active
+                        className={`inline-block rounded-sm px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase ${product.is_active
                             ? "bg-emerald-500/15 text-emerald-300 border border-emerald-400/30"
                             : "bg-white/10 text-ivory-200/60"
-                        }`}
+                          }`}
                       >
                         {product.is_active ? "Active" : "Hidden"}
                       </span>
@@ -395,57 +448,181 @@ export default function AdminProductsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div>
-              <label className="mb-1 block text-xs tracking-[0.14em] text-gold-300 uppercase">
-                Price (₹) *
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                required
-                value={form.price}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, price: e.target.value }))
-                }
-                className="w-full rounded-sm border border-gold-400/20 bg-navy-950 px-3 py-2 text-sm text-ivory-50 focus:border-gold-400 focus:outline-none"
-              />
+          {/* Unified Sizes & Pricing Table (Amazon / Flipkart / Shopify style) */}
+          <div className="space-y-3 rounded-sm border border-gold-400/25 bg-navy-950/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.14em] text-gold-300 uppercase">
+                  Sizes &amp; Pricing *
+                </p>
+                <p className="text-[11px] text-ivory-200/55">
+                  Enter any bottle size (e.g. 30 ML, 50 ML, 100 ML). Add multiple rows for size options — price updates dynamically.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {form.variants.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((f) => ({
+                        ...f,
+                        variants: [...f.variants].sort(
+                          (a, b) =>
+                            parseSizeNumber(a.volume, a.price) -
+                            parseSizeNumber(b.volume, b.price)
+                        ),
+                      }))
+                    }
+                    className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-gold-400/25 px-2.5 py-1.5 text-[11px] font-medium tracking-[0.1em] text-ivory-200/85 uppercase transition hover:border-gold-400 hover:text-gold-300 cursor-pointer"
+                  >
+                    <ArrowUpDown className="h-3.5 w-3.5" />
+                    Small → Large
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((f) => ({
+                      ...f,
+                      variants: [
+                        ...f.variants,
+                        { volume: "", price: "", compare_at_price: "" },
+                      ],
+                    }))
+                  }
+                  className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-gold-400/40 bg-gold-400/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-gold-300 uppercase transition hover:bg-gold-400 hover:text-navy-950 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Size
+                </button>
+              </div>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs tracking-[0.14em] text-gold-300 uppercase">
-                Compare At
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.compare_at_price}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, compare_at_price: e.target.value }))
-                }
-                className="w-full rounded-sm border border-gold-400/20 bg-navy-950 px-3 py-2 text-sm text-ivory-50 focus:border-gold-400 focus:outline-none"
-              />
+            <div className="grid grid-cols-12 gap-2 text-[10px] font-semibold tracking-[0.14em] text-ivory-200/50 uppercase">
+              <span className="col-span-4">Size / Volume *</span>
+              <span className="col-span-3">Price (₹) *</span>
+              <span className="col-span-3">Original MRP (₹)</span>
+              <span className="col-span-2 text-right">Order</span>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs tracking-[0.14em] text-gold-300 uppercase">
-                Volume
-              </label>
-              <input
-                type="text"
-                value={form.volume}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, volume: e.target.value }))
-                }
-                className="w-full rounded-sm border border-gold-400/20 bg-navy-950 px-3 py-2 text-sm text-ivory-50 focus:border-gold-400 focus:outline-none"
-              />
+            <div className="space-y-2">
+              {form.variants.map((v, idx) => (
+                <div
+                  key={idx}
+                  className="grid grid-cols-12 items-center gap-2"
+                >
+                  <div className="relative col-span-4">
+                    <input
+                      type="text"
+                      required
+                      value={v.volume}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          variants: f.variants.map((row, i) =>
+                            i === idx ? { ...row, volume: e.target.value } : row
+                          ),
+                        }))
+                      }
+                      placeholder="e.g. 50 ML, 100 ML"
+                      className="w-full rounded-sm border border-gold-400/20 bg-navy-900 px-2.5 py-2 text-xs text-ivory-50 placeholder:text-ivory-200/35 focus:border-gold-400 focus:outline-none"
+                    />
+                    {idx === 0 && form.variants.length > 1 && (
+                      <span className="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 rounded bg-gold-400/15 px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.08em] text-gold-300 uppercase">
+                        Default
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    step="0.01"
+                    value={v.price}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        variants: f.variants.map((row, i) =>
+                          i === idx ? { ...row, price: e.target.value } : row
+                        ),
+                      }))
+                    }
+                    placeholder="2499"
+                    className="col-span-3 rounded-sm border border-gold-400/20 bg-navy-900 px-2.5 py-2 text-xs text-ivory-50 placeholder:text-ivory-200/35 focus:border-gold-400 focus:outline-none"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={v.compare_at_price}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        variants: f.variants.map((row, i) =>
+                          i === idx
+                            ? { ...row, compare_at_price: e.target.value }
+                            : row
+                        ),
+                      }))
+                    }
+                    placeholder="Optional MRP"
+                    className="col-span-3 rounded-sm border border-gold-400/20 bg-navy-900 px-2.5 py-2 text-xs text-ivory-50 placeholder:text-ivory-200/35 focus:border-gold-400 focus:outline-none"
+                  />
+                  <div className="col-span-2 flex items-center justify-end gap-0.5">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        setForm((f) => {
+                          const next = [...f.variants];
+                          [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                          return { ...f, variants: next };
+                        })
+                      }
+                      aria-label="Move size up"
+                      className="rounded-sm p-1 text-ivory-200/75 hover:bg-white/10 hover:text-gold-300 disabled:opacity-20 cursor-pointer"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === form.variants.length - 1}
+                      onClick={() =>
+                        setForm((f) => {
+                          const next = [...f.variants];
+                          [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                          return { ...f, variants: next };
+                        })
+                      }
+                      aria-label="Move size down"
+                      className="rounded-sm p-1 text-ivory-200/75 hover:bg-white/10 hover:text-gold-300 disabled:opacity-20 cursor-pointer"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={form.variants.length <= 1}
+                      onClick={() =>
+                        setForm((f) => ({
+                          ...f,
+                          variants: f.variants.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      aria-label="Remove size"
+                      className="rounded-sm p-1 text-red-400 hover:bg-red-500/20 disabled:opacity-25 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
+          </div>
 
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="mb-1 block text-xs tracking-[0.14em] text-gold-300 uppercase">
-                Stock
+                Stock Quantity
               </label>
               <input
                 type="number"
@@ -457,11 +634,25 @@ export default function AdminProductsPage() {
                 className="w-full rounded-sm border border-gold-400/20 bg-navy-950 px-3 py-2 text-sm text-ivory-50 focus:border-gold-400 focus:outline-none"
               />
             </div>
+            <div>
+              <label className="mb-1 block text-xs tracking-[0.14em] text-gold-300 uppercase">
+                Concentration
+              </label>
+              <input
+                type="text"
+                value={form.concentration}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, concentration: e.target.value }))
+                }
+                placeholder="Pure Perfume Oil"
+                className="w-full rounded-sm border border-gold-400/20 bg-navy-950 px-3 py-2 text-sm text-ivory-50 focus:border-gold-400 focus:outline-none"
+              />
+            </div>
           </div>
 
           <ImageUploader
             label="Primary Bottle Image *"
-            hint="Recommended: 1000 × 1000 px (1:1)"
+            hint="Exact Card Fill: 1200 × 1600 px (3:4)"
             value={form.image_url}
             onChange={(url) => setForm((f) => ({ ...f, image_url: url }))}
             folder="gezgin/products"

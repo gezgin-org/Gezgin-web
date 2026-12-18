@@ -10,6 +10,12 @@ export interface Category {
   updated_at?: string;
 }
 
+export interface ProductVariant {
+  volume: string;
+  price: number;
+  compare_at_price?: number | null;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -21,6 +27,7 @@ export interface Product {
   price: number;
   compare_at_price: number | null;
   volume: string;
+  variants?: ProductVariant[];
   concentration: string;
   image_url: string;
   gallery_urls: string[];
@@ -122,9 +129,36 @@ export interface ContactSettings {
   footerNote: string;
 }
 
+export interface CharityUpdate {
+  id: string;
+  title: string;
+  date: string;
+  amount: number;
+  note: string;
+  image_url?: string;
+}
+
+export interface CharityContent {
+  enabled: boolean;
+  programName: string;
+  percentage: number;
+  eyebrow: string;
+  heading: string;
+  subtitle: string;
+  missionTitle: string;
+  missionBody: string;
+  coverImage: string;
+  totalRaised: number;
+  totalDonated: number;
+  availableFund: number;
+  lastUpdated: string;
+  updates: CharityUpdate[];
+}
+
 export interface SiteContent {
   hero: HeroContent;
   collection: CollectionSectionContent;
   story: StoryContent;
   contact: ContactSettings;
+  charity: CharityContent;
 }

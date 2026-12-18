@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -11,13 +11,17 @@ import {
   Plus,
   ShieldCheck,
   ShoppingCart,
-  Sparkles,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useSiteContent } from "@/hooks/useStoreData";
 import { DEFAULT_SITE_CONTENT } from "@/lib/fallback-data";
-import { buildSingleProductWhatsAppUrl, cn } from "@/lib/utils";
-import type { Product } from "@/types";
+import {
+  buildSingleProductWhatsAppUrl,
+  calculateCharityAmount,
+  cn,
+  formatPrice,
+} from "@/lib/utils";
+import type { Product, ProductVariant } from "@/types";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -59,35 +63,59 @@ export function ProductDetailClient({
       : [product.image_url || "/images/razmir.jpg"];
 
   const [selectedImage, setSelectedImage] = useState(gallery[0]);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [openAccordion, setOpenAccordion] = useState<"desc" | "specs" | null>(
     null
   );
 
+  const variants: ProductVariant[] = useMemo(() => {
+    if (Array.isArray(product.variants) && product.variants.length > 0) {
+      return product.variants;
+    }
+    return [
+      {
+        volume: product.volume,
+        price: Number(product.price),
+        compare_at_price: product.compare_at_price,
+      },
+    ];
+  }, [product]);
+
+  const activeVariant = variants[selectedVariantIdx] || variants[0];
+  const hasMultipleVariants = variants.length > 1;
+  const activePrice = Number(activeVariant.price);
+  const activeCompare = activeVariant.compare_at_price
+    ? Number(activeVariant.compare_at_price)
+    : null;
+
   const isOutOfStock = product.stock <= 0;
-  const hasDiscount =
-    Boolean(product.compare_at_price) &&
-    Number(product.compare_at_price) > Number(product.price);
+  const hasDiscount = Boolean(activeCompare) && Number(activeCompare) > activePrice;
   const discountPercent = hasDiscount
-    ? Math.round(
-        ((Number(product.compare_at_price) - Number(product.price)) /
-          Number(product.compare_at_price)) *
-          100
-      )
+    ? Math.round(((Number(activeCompare) - activePrice) / Number(activeCompare)) * 100)
     : 0;
 
   const activeWhatsAppNumber =
-    whatsappNumber ||
-    siteContent?.contact?.whatsappNumber ||
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
-    "919876543210";
+    siteContent?.contact?.whatsappNumber?.trim() ||
+    whatsappNumber?.trim() ||
+    "919072777731";
+
+  const charityEnabled = Boolean(
+    siteContent?.charity?.enabled && (siteContent?.charity?.percentage ?? 0) > 0
+  );
+  const charityPercentage = siteContent?.charity?.percentage ?? 10;
+  const charityAmount = calculateCharityAmount(
+    activePrice * quantity,
+    charityPercentage
+  );
 
   const whatsappUrl = buildSingleProductWhatsAppUrl({
     whatsappNumber: activeWhatsAppNumber,
     name: quantity > 1 ? `${product.name} (Qty: ${quantity})` : product.name,
-    volume: product.volume,
-    price: Number(product.price) * quantity,
+    volume: activeVariant.volume,
+    price: activePrice * quantity,
     currency: "₹",
+    charityPercentage: charityEnabled ? charityPercentage : 0,
   });
 
   function toggleAccordion(tab: "desc" | "specs") {
@@ -120,18 +148,16 @@ export function ProductDetailClient({
           <div className="space-y-3 lg:col-span-6">
             <div
               ref={mainImageRef}
-              className="relative aspect-square w-full overflow-hidden rounded-xl border border-[#E5DDD0] bg-gradient-to-b from-[#0E1A28] via-[#101D2A] to-[#0A131E] p-4 shadow-md sm:aspect-[4/4.3]"
+              className="relative mx-auto aspect-[3/4] w-full max-w-md overflow-hidden rounded-xl border border-[#E5DDD0] bg-[#F3EDE3] shadow-sm lg:max-w-none"
             >
-              <div className="relative h-full w-full">
-                <Image
-                  src={selectedImage}
-                  alt={product.name}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-contain object-center transition-all duration-500"
-                />
-              </div>
+              <Image
+                src={selectedImage}
+                alt={product.name}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover object-center transition-all duration-500"
+              />
               {hasDiscount && (
                 <span className="absolute top-3 left-3 rounded-md bg-[#D9B66C] px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] text-[#17202A] uppercase shadow-xs">
                   {discountPercent}% OFF
@@ -173,12 +199,12 @@ export function ProductDetailClient({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-baseline gap-2.5">
                   <span className="text-3xl font-bold tracking-tight text-[#17202A] sm:text-4xl">
-                    ₹{formatInrNumber(product.price)}
+                    ₹{formatInrNumber(activePrice)}
                   </span>
-                  {hasDiscount && (
+                  {hasDiscount && activeCompare && (
                     <>
                       <span className="text-base text-[#837B70] line-through sm:text-lg">
-                        ₹{formatInrNumber(Number(product.compare_at_price))}
+                        ₹{formatInrNumber(activeCompare)}
                       </span>
                       <span className="rounded-md bg-[#DCEFD8] px-2 py-0.5 text-xs font-bold tracking-[0.04em] text-[#286323] uppercase">
                         {discountPercent}% OFF
@@ -187,10 +213,41 @@ export function ProductDetailClient({
                   )}
                 </div>
 
-                <span className="rounded-lg border border-[#D9B66C]/50 bg-white px-3 py-1.5 text-xs font-semibold tracking-[0.14em] text-[#17202A] uppercase">
-                  {product.volume}
-                </span>
+                {!hasMultipleVariants && (
+                  <span className="rounded-lg border border-[#D9B66C]/50 bg-white px-3 py-1.5 text-xs font-semibold tracking-[0.14em] text-[#17202A] uppercase">
+                    {activeVariant.volume}
+                  </span>
+                )}
               </div>
+
+              {/* Dynamic Size Variant Selector */}
+              {hasMultipleVariants && (
+                <div className="mt-4 border-t border-[#E5DDD0] pt-4">
+                  <p className="text-[11px] font-semibold tracking-[0.16em] text-[#5C564E] uppercase">
+                    Select Size
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {variants.map((v, idx) => {
+                      const selected = idx === selectedVariantIdx;
+                      return (
+                        <button
+                          key={`${v.volume}-${idx}`}
+                          type="button"
+                          onClick={() => setSelectedVariantIdx(idx)}
+                          className={cn(
+                            "rounded-lg px-4 py-2 text-xs font-semibold tracking-[0.12em] uppercase transition cursor-pointer",
+                            selected
+                              ? "border border-[#101D2A] bg-[#101D2A] text-[#E7CC94]"
+                              : "border border-[#DDD4C6] bg-white text-[#2B2723] hover:border-[#C8A052]"
+                          )}
+                        >
+                          {v.volume} · ₹{formatInrNumber(v.price)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Stock Status */}
               <div className="mt-3 flex items-center gap-2 text-xs font-medium">
@@ -205,6 +262,19 @@ export function ProductDetailClient({
                   </>
                 )}
               </div>
+
+              {/* Subtle 10% Charity Contribution Line */}
+              {charityEnabled && (
+                <Link
+                  href="/charity"
+                  className="mt-3 block rounded-lg border border-[#D9B66C]/40 bg-white/80 px-3 py-2 text-xs text-[#3B3630] transition hover:border-[#C8A052]"
+                >
+                  <strong className="text-[#17202A]">
+                    {formatPrice(charityAmount, "₹")} ({charityPercentage}%)
+                  </strong>{" "}
+                  from this order goes to charity — at no extra cost.
+                </Link>
+              )}
 
               {/* Quantity Selector */}
               <div className="mt-5 flex items-center justify-between gap-4 border-t border-[#E5DDD0] pt-4">
@@ -268,7 +338,8 @@ export function ProductDetailClient({
                       product,
                       quantity,
                       mainImageRef.current,
-                      e.currentTarget
+                      e.currentTarget,
+                      activeVariant
                     )
                   }
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-[#101D2A] bg-[#101D2A] px-5 text-xs font-semibold tracking-[0.16em] text-[#F7F3EA] uppercase transition hover:bg-[#1B2F44] active:scale-[0.99] disabled:opacity-45 cursor-pointer"
@@ -281,12 +352,12 @@ export function ProductDetailClient({
               {/* Trust Strip */}
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#E5DDD0] pt-4 text-[11px] text-[#5E5850] sm:text-xs">
                 <div className="flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#A8823A]" />
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#A8823A]" />
                   <span>Luxury Gift Box</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#A8823A]" />
-                  <span>100% Authentic Extrait</span>
+                  <span>100% Authentic Perfume</span>
                 </div>
               </div>
             </div>
@@ -313,7 +384,7 @@ export function ProductDetailClient({
                 </button>
                 {openAccordion === "desc" && (
                   <div className="px-4 pb-4 text-sm leading-relaxed text-[#4C4740] sm:px-5">
-                    {product.description || "Small-batch crafted luxury Extrait de Parfum by GEZGIN."}
+                    {product.description || "Small-batch crafted luxury perfume by GEZGIN."}
                   </div>
                 )}
               </div>
@@ -343,7 +414,7 @@ export function ProductDetailClient({
                       <div>
                         <span className="text-[#7D766C] uppercase">Volume</span>
                         <p className="mt-0.5 font-semibold text-[#17202A]">
-                          {product.volume}
+                          {activeVariant.volume}
                         </p>
                       </div>
                       <div>
@@ -411,7 +482,8 @@ export function ProductDetailClient({
                 product,
                 quantity,
                 mainImageRef.current,
-                e.currentTarget
+                e.currentTarget,
+                activeVariant
               )
             }
             className="flex h-12 items-center justify-center gap-1.5 rounded-lg border border-[#101D2A] bg-white px-3 text-xs font-semibold tracking-[0.12em] text-[#17202A] uppercase active:scale-[0.99] disabled:opacity-45 cursor-pointer"
